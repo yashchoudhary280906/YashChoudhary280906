@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <!-- Load Inter font for clean, legible typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Reset and base styling */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Outer warm peach/terracotta gradient background */
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: linear-gradient(145deg, #f2a794 0%, #df9481 50%, #c97f6d 100%);
+    }
+
+    /* Main Calculator Chassis */
+    .calculator {
+      width: 100%;
+      max-width: 340px;
+      background-color: #4a5865;
+      border-radius: 26px;
+      padding: 22px 20px 24px;
+      box-shadow:
+        0 24px 48px rgba(45, 28, 24, 0.35),
+        0 8px 16px rgba(45, 28, 24, 0.22),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      user-select: none;
+    }
+
+    /* Header Title */
+    .calc-title {
+      text-align: center;
+      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      margin-bottom: 18px;
+    }
+
+    /* Recessed Two-Line Display Screen */
+    .display-box {
+      background-color: #3d4b57;
+      border-radius: 14px;
+      padding: 14px 16px 13px;
+      margin-bottom: 20px;
+      min-height: 88px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 3px 8px rgba(22, 30, 38, 0.35),
+        0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    /* Top Line: History / Equation */
+    .history-display {
+      width: 100%;
+      text-align: right;
+      color: #c8d2dc;
+      font-size: 0.86rem;
+      font-weight: 500;
+      min-height: 1.2rem;
+      line-height: 1.2rem;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom Line: Main Result / Current Input */
+    .main-display {
+      width: 100%;
+      text-align: right;
+      color: #ffffff;
+      font-size: 2.05rem;
+      font-weight: 600;
+      line-height: 1.2;
+      margin-top: 6px;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: font-size 0.12s ease;
+    }
+
+    /* Responsive text scaling for long numbers or error messages */
+    .main-display.medium-text {
+      font-size: 1.55rem;
+    }
+
+    .main-display.error-text {
+      font-size: 1.22rem;
+      font-weight: 500;
+      color: #f8d7da;
+    }
+
+    /* 4-Column, 5-Row Button Grid */
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+    }
+
+    /* Base Button Style (Rounded Pill / Stadium Shape) */
+    .btn {
+      height: 50px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.12s ease;
+      box-shadow:
+        0 3px 6px rgba(24, 32, 40, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      touch-action: manipulation;
+    }
+
+    .btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn:active,
+    .btn.pressed {
+      transform: translateY(1.5px) scale(0.98);
+      filter: brightness(0.95);
+      box-shadow:
+        0 1px 2px rgba(24, 32, 40, 0.3),
+        inset 0 2px 4px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Column Span Utilities */
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    /* Clear Button ('C') - Muted Mauve/Pink */
+    .btn-clear {
+      background-color: #c08898;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    /* Delete Button ('DEL') - Dark Slate with subtle border */
+    .btn-del {
+      background-color: #404e5a;
+      color: #e6ecf2;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Operator Buttons ('/', '*', '-', '+') - Muted Steel Blue with Gold Text */
+    .btn-operator {
+      background-color: #667c8e;
+      color: #e8c670;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    /* Number & Decimal Buttons ('0'-'9', '.') - Slate Blue with White Text */
+    .btn-number {
+      background-color: #556777;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    /* Equals Button ('=') - Warm Peach/Apricot with Dark Text */
+    .btn-equals {
+      background-color: #f5b895;
+      color: #2c353d;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    /* Small screen adjustments */
+    @media (max-width: 360px) {
+      .calculator {
+        padding: 18px 15px 20px;
+        border-radius: 22px;
+      }
+
+      .keypad-grid {
+        gap: 9px;
+      }
+
+      .btn {
+        height: 46px;
+        border-radius: 13px;
+      }
+
+      .main-display {
+        font-size: 1.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" role="application" aria-label="Calculator">
+    <h1 class="calc-title">Calculator</h1>
+
+    <!-- Two-Line Display -->
+    <section class="display-box" aria-live="polite">
+      <div id="history-display" class="history-display">7845 + 33 =</div>
+      <div id="main-display" class="main-display">7878</div>
+    </section>
+
+    <!-- 4x5 Keypad Grid -->
+    <section class="keypad-grid" aria-label="Calculator Keypad">
+      <!-- Row 1 -->
+      <button type="button" class="btn btn-clear span-2" data-action="clear" aria-label="Clear">C</button>
+      <button type="button" class="btn btn-del" data-action="delete" aria-label="Delete">DEL</button>
+      <button type="button" class="btn btn-operator" data-operator="/" aria-label="Divide">/</button>
+
+      <!-- Row 2 -->
+      <button type="button" class="btn btn-number" data-digit="7">7</button>
+      <button type="button" class="btn btn-number" data-digit="8">8</button>
+      <button type="button" class="btn btn-number" data-digit="9">9</button>
+      <button type="button" class="btn btn-operator" data-operator="*" aria-label="Multiply">*</button>
+
+      <!-- Row 3 -->
+      <button type="button" class="btn btn-number" data-digit="4">4</button>
+      <button type="button" class="btn btn-number" data-digit="5">5</button>
+      <button type="button" class="btn btn-number" data-digit="6">6</button>
+      <button type="button" class="btn btn-operator" data-operator="-" aria-label="Subtract">-</button>
+
+      <!-- Row 4 -->
+      <button type="button" class="btn btn-number" data-digit="1">1</button>
+      <button type="button" class="btn btn-number" data-digit="2">2</button>
+      <button type="button" class="btn btn-number" data-digit="3">3</button>
+      <button type="button" class="btn btn-operator" data-operator="+" aria-label="Add">+</button>
+
+      <!-- Row 5 -->
+      <button type="button" class="btn btn-number span-2" data-digit="0">0</button>
+      <button type="button" class="btn btn-number" data-action="decimal" aria-label="Decimal point">.</button>
+      <button type="button" class="btn btn-equals" data-action="equals" aria-label="Equals">=</button>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM References
+      const historyEl = document.getElementById('history-display');
+      const mainEl = document.getElementById('main-display');
+      const keypadEl = document.querySelector('.keypad-grid');
+
+      /**
+       * Calculator State
+       * Initialized to match the screenshot ("7845 + 33 =" and "7878") in a post-equals state
+       * so pressing a digit overwrites 7878 and pressing an operator continues from 7878.
+       */
+      const state = {
+        currentInput: '7878',
+        previousValue: null,
+        operator: null,
+        waitingForSecondOperand: false,
+        justEvaluated: true,
+        isError: false,
+        historyText: '7845 + 33 ='
+      };
+
+      /**
+       * Formats floating point results cleanly to avoid IEEE-754 artifacts
+       * (e.g., 0.1 + 0.2 = 0.30000000000000004 -> 0.3).
+       */
+      function formatNumber(num) {
+        if (!Number.isFinite(num)) {
+          return 'Cannot divide by 0';
+        }
+        // Round to 12 significant digits to eliminate floating-point noise
+        const rounded = parseFloat(num.toPrecision(12));
+        return String(rounded);
+      }
+
+      /**
+       * Performs arithmetic calculation safely.
+       */
+      function calculate(left, right, op) {
+        const a = parseFloat(left);
+        const b = parseFloat(right);
+
+        if (Number.isNaN(a) || Number.isNaN(b)) {
+          return '0';
+        }
+
+        switch (op) {
+          case '+':
+            return formatNumber(a + b);
+          case '-':
+            return formatNumber(a - b);
+          case '*':
+            return formatNumber(a * b);
+          case '/':
+            if (b === 0) {
+              return null; // Signals division by zero
+            }
+            return formatNumber(a / b);
+          default:
+            return String(b);
+        }
+      }
+
+      /**
+       * Synchronizes the two-line display with current calculator state.
+       */
+      function updateDisplay() {
+        historyEl.textContent = state.historyText;
+        mainEl.textContent = state.currentInput;
+
+        // Adjust font size dynamically for long numbers or error messages
+        mainEl.classList.remove('medium-text', 'error-text');
+        if (state.isError) {
+          mainEl.classList.add('error-text');
+        } else if (state.currentInput.length > 12) {
+          mainEl.classList.add('medium-text');
+        }
+      }
+
+      /**
+       * Resets calculator completely to default 0 state.
+       */
+      function clearAll() {
+        state.currentInput = '0';
+        state.previousValue = null;
+        state.operator = null;
+        state.waitingForSecondOperand = false;
+        state.justEvaluated = false;
+        state.isError = false;
+        state.historyText = '';
+        updateDisplay();
+      }
+
+      /**
+       * Handles digit input ('0'-'9').
+       */
+      function inputDigit(digit) {
+        if (state.isError) {
+          clearAll();
+        }
+
+        // Overwrite After '=': start fresh calculation
+        if (state.justEvaluated) {
+          state.currentInput = digit;
+          state.previousValue = null;
+          state.operator = null;
+          state.justEvaluated = false;
+          state.historyText = '';
+          updateDisplay();
+          return;
+        }
+
+        // Starting the second operand after an operator
+        if (state.waitingForSecondOperand) {
+          state.currentInput = digit;
+          state.waitingForSecondOperand = false;
+          updateDisplay();
+          return;
+        }
+
+        // Prevent leading multiple zeros (e.g., "000" -> "0")
+        if (state.currentInput === '0') {
+          state.currentInput = digit;
+        } else {
+          // Limit max input length to prevent overflow
+          if (state.currentInput.replace('-', '').replace('.', '').length >= 15) {
+            return;
+          }
+          state.currentInput += digit;
+        }
+
+        updateDisplay();
+      }
+
+      /**
+       * Handles decimal point input ('.').
+       */
+      function inputDecimal() {
+        if (state.isError) {
+          clearAll();
+        }
+
+        // Pressing '.' after '=' starts a fresh '0.'
+        if (state.justEvaluated) {
+          state.currentInput = '0.';
+          state.previousValue = null;
+          state.operator = null;
+          state.justEvaluated = false;
+          state.historyText = '';
+          updateDisplay();
+          return;
+        }
+
+        // Pressing '.' right after an operator starts '0.'
+        if (state.waitingForSecondOperand) {
+          state.currentInput = '0.';
+          state.waitingForSecondOperand = false;
+          updateDisplay();
+          return;
+        }
+
+        // Prevent multiple decimal points in the same number
+        if (!state.currentInput.includes('.')) {
+          state.currentInput += '.';
+          updateDisplay();
+        }
+      }
+
+      /**
+       * Handles operator input ('+', '-', '*', '/').
+       */
+      function handleOperator(nextOperator) {
+        if (state.isError) {
+          clearAll();
+        }
+
+        // Clean up trailing decimal point if user pressed e.g. "5." then "+"
+        if (state.currentInput.endsWith('.')) {
+          state.currentInput = state.currentInput.slice(0, -1);
+        }
+
+        // Continue With Operator after '=': use the previous result as left operand
+        if (state.justEvaluated) {
+          state.previousValue = state.currentInput;
+          state.operator = nextOperator;
+          state.waitingForSecondOperand = true;
+          state.justEvaluated = false;
+          state.historyText = `${state.previousValue} ${nextOperator}`;
+          updateDisplay();
+          return;
+        }
+
+        // If user already pressed an operator and hasn't typed the second number yet,
+        // replace the pending operator cleanly (e.g., "45 +" -> "45 *")
+        if (state.operator && state.waitingForSecondOperand) {
+          state.operator = nextOperator;
+          state.historyText = `${state.previousValue} ${nextOperator}`;
+          updateDisplay();
+          return;
+        }
+
+        // Chained Operations: e.g., "45 + 5 +" calculates 50 immediately and displays "50 +"
+        if (state.previousValue !== null && state.operator !== null) {
+          const result = calculate(state.previousValue, state.currentInput, state.operator);
+
+          if (result === null) {
+            triggerDivisionByZeroError();
+            return;
+          }
+
+          state.currentInput = result;
+          state.previousValue = result;
+          state.operator = nextOperator;
+          state.waitingForSecondOperand = true;
+          state.historyText = `${result} ${nextOperator}`;
+          updateDisplay();
+          return;
+        }
+
+        // First operator entered
+        state.previousValue = state.currentInput;
+        state.operator = nextOperator;
+        state.waitingForSecondOperand = true;
+        state.historyText = `${state.previousValue} ${nextOperator}`;
+        updateDisplay();
+      }
+
+      /**
+       * Handles '=' evaluation.
+       */
+      function handleEquals() {
+        if (state.isError) {
+          clearAll();
+          return;
+        }
+
+        // Nothing pending to evaluate
+        if (state.operator === null || state.previousValue === null) {
+          return;
+        }
+
+        // Clean trailing decimal if present
+        if (state.currentInput.endsWith('.')) {
+          state.currentInput = state.currentInput.slice(0, -1);
+        }
+
+        const leftOperand = state.previousValue;
+        const rightOperand = state.currentInput;
+        const op = state.operator;
+
+        const result = calculate(leftOperand, rightOperand, op);
+
+        if (result === null) {
+          state.historyText = `${leftOperand} ${op} ${rightOperand} =`;
+          triggerDivisionByZeroError();
+          return;
+        }
+
+        state.historyText = `${leftOperand} ${op} ${rightOperand} =`;
+        state.currentInput = result;
+        state.previousValue = null;
+        state.operator = null;
+        state.waitingForSecondOperand = false;
+        state.justEvaluated = true;
+        updateDisplay();
+      }
+
+      /**
+       * Handles 'DEL' (backspace) functionality.
+       */
+      function handleDelete() {
+        // Clear any error state back to 0
+        if (state.isError) {
+          clearAll();
+          return;
+        }
+
+        // If an operator was just pressed and waiting for second operand, remove pending operator
+        if (state.waitingForSecondOperand && state.operator !== null) {
+          state.operator = null;
+          state.waitingForSecondOperand = false;
+          state.previousValue = null;
+          state.historyText = '';
+          updateDisplay();
+          return;
+        }
+
+        // If right after '=', clear the completed history line while editing the result
+        if (state.justEvaluated) {
+          state.justEvaluated = false;
+          state.historyText = '';
+        }
+
+        // Delete last character from currentInput
+        if (
+          state.currentInput.length <= 1 ||
+          (state.currentInput.length === 2 && state.currentInput.startsWith('-'))
+        ) {
+          state.currentInput = '0';
+        } else {
+          state.currentInput = state.currentInput.slice(0, -1);
+        }
+
+        updateDisplay();
+      }
+
+      /**
+       * Cleanly sets division by zero error state without crashing.
+       */
+      function triggerDivisionByZeroError() {
+        state.currentInput = 'Cannot divide by 0';
+        state.previousValue = null;
+        state.operator = null;
+        state.waitingForSecondOperand = false;
+        state.justEvaluated = false;
+        state.isError = true;
+        updateDisplay();
+      }
+
+      // Click / Tap Event Delegation on Keypad
+      keypadEl.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+
+        if (button.dataset.digit !== undefined) {
+          inputDigit(button.dataset.digit);
+        } else if (button.dataset.operator !== undefined) {
+          handleOperator(button.dataset.operator);
+        } else if (button.dataset.action === 'decimal') {
+          inputDecimal();
+        } else if (button.dataset.action === 'equals') {
+          handleEquals();
+        } else if (button.dataset.action === 'clear') {
+          clearAll();
+        } else if (button.dataset.action === 'delete') {
+          handleDelete();
+        }
+      });
+
+      // Keyboard Support with Visual Press Feedback
+      document.addEventListener('keydown', (event) => {
+        const key = event.key;
+        let selector = null;
+
+        if (key >= '0' && key <= '9') {
+          event.preventDefault();
+          inputDigit(key);
+          selector = `[data-digit="${key}"]`;
+        } else if (key === '.') {
+          event.preventDefault();
+          inputDecimal();
+          selector = '[data-action="decimal"]';
+        } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+          event.preventDefault();
+          handleOperator(key);
+          selector = `[data-operator="${key}"]`;
+        } else if (key === 'Enter' || key === '=') {
+          event.preventDefault();
+          handleEquals();
+          selector = '[data-action="equals"]';
+        } else if (key === 'Backspace') {
+          event.preventDefault();
+          handleDelete();
+          selector = '[data-action="delete"]';
+        } else if (key === 'Escape' || key === 'c' || key === 'C') {
+          event.preventDefault();
+          clearAll();
+          selector = '[data-action="clear"]';
+        }
+
+        if (selector) {
+          const btn = document.querySelector(selector);
+          if (btn) {
+            btn.classList.add('pressed');
+            setTimeout(() => btn.classList.remove('pressed'), 110);
+          }
+        }
+      });
+
+      // Render initial state matching the reference screenshot
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
